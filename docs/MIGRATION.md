@@ -1,0 +1,46 @@
+# Paarley migration verification
+
+## Source integrity
+
+| Check | Recorded result |
+| --- | --- |
+| Source | [me-adityaraj8/parley](https://github.com/me-adityaraj8/parley) |
+| Destination | [Namansingh3264/Paarley](https://github.com/Namansingh3264/Paarley) |
+| Source main | `ad76428bf1728c9d09df108a8e486e1c04dcc773` |
+| Fresh import on main | `eb9f8f6da7933533a6ec8192291c1a104f2a26cd` |
+| Git tree in both commits | `e3c5876fb671ec925f94278520188ddf3dc9eb91` |
+| Tracked files | 132 source, 132 imported |
+| Path or byte differences at import | 0 missing, 0 modified, 0 unexpected |
+| Exclusions | None |
+| Special entries | 10 binary files detected by NUL bytes. No submodules, symlinks or LFS pointers. The executable mode on scripts/deploy.sh matched. |
+| License | MIT, copyright 2026 Aditya Raj |
+| Identity | GitHub authenticated as Namansingh3264, account ID 159561298. Both author and committer use 159561298+Namansingh3264@users.noreply.github.com. |
+
+The import read each blob from the pinned upstream commit, wrote its exact bytes into an empty workspace and compared an independent hash of every imported file. The fresh staged index produced the same Git tree ID before the root commit. The upstream Git directory stayed in its temporary clone. The destination initially advertised zero refs.
+
+## Local release checklist
+
+- [x] Install the lockfile on Windows with Node 22.14.0 and npm 10.9.2.
+- [x] Type-check, lint and build the frontend and compiled Node server.
+- [x] Verify health responses and same-origin WebSocket upgrades on the combined service.
+- [x] Verify targeted signaling, six-person capacity, independent rooms, origin policy, malformed messages, oversized frames and disconnect handling.
+- [x] Use independent Chromium processes with synthetic audio and video.
+- [x] Create a room from the mobile-width homepage and join from an invitation.
+- [x] Switch synthetic cameras and check that the selected device supplies the captured track.
+- [x] Decode video on both remote tiles, exchange chat messages, mute the microphone, toggle the camera and reconnect signaling.
+- [x] Decode three-browser mesh video, share a screen, remove a participant and continue the surviving call.
+- [x] Exercise live diagnostics, reactions, raised hands, participant controls, spotlight, shared whiteboard, file transfer, local recording, playback volume and QR invitations.
+- [x] Check reduced-motion content, accessible labels, page landmarks, heading and keyboard focus.
+- [x] Review dependency advisories. The upstream install reported 31 findings. The patched lockfile returned zero during the migration audit.
+
+The production browser tests recorded remote videos at 320×180 and 640×360, a byte-for-byte match for a 614,400-byte transfer, and a 321,200-byte local recording. Automated audio evidence includes live received audio tracks and mute propagation. Actual speaker audibility, physical cameras, hardware device switching, mobile operating systems, separate networks and restrictive-NAT relay behavior require device testing.
+
+## Engineering changes
+
+The added Node HTTP server dispatches Next.js traffic, health checks and signaling upgrades on one port. Per-room maps hold the roster, and `ws` handles targeted negotiation messages. The original Worker and Durable Object remain available in `worker/`. Browser signaling defaults to the current origin. The migration also updates branding and navigation, reconciles peer links after a signaling reconnect, retains audio playback while a camera is off, and waits for all announced file bytes before offering a download.
+
+One early run received 606,208 of 614,400 file bytes because the control-channel completion notice arrived before the last bulk-channel frame. The receiver now requires both conditions. During Windows browser testing some headless sessions established ICE and carried audio while their synthetic camera produced zero outbound frames. The tests disable background throttling and verify remote video dimensions. Browser results apply to the tested sessions and network.
+
+## Deployment verification
+
+The Blueprint requests one Free web service in Singapore. Authorization to the Render CLI succeeded. The project's health endpoint is `/health`, and its signaling path is `/parties/main/<roomId>`. An assigned public hostname, deployed commit, runtime logs and live browser results must be verified after provisioning. Physical-device and cold-start tests are tracked separately from local release verification.

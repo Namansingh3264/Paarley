@@ -94,12 +94,12 @@ async function joinAs(browser, name) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
-  await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(BASE, { waitUntil: "networkidle2", timeout: 90000 });
   if (!roomId) {
     await page.setViewport({ width: 375, height: 812 });
     await page.waitForSelector("h1");
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "landing fits mobile viewport");
-    await page.click('[data-hero="cta"] button');
+    await page.locator('[data-hero="cta"] button').setWaitForStableBoundingBox(true).click();
   } else {
     await page.type("#join-code", BASE + "/r/" + roomId);
     await page.click('[aria-label="Join room"]');
