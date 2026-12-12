@@ -28,7 +28,7 @@ export default function RouteError({
         </div>
         <h1 className="mt-5 text-xl font-semibold">Something broke</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Parley hit an unexpected problem. Your call was not recorded or sent
+          Paarley hit an unexpected problem. Your call was not recorded or sent
           anywhere — reloading usually clears it.
         </p>
         <button

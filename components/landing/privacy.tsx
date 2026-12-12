@@ -119,7 +119,7 @@ export function Privacy() {
         <span className="text-foreground">What this does not claim:</span> the
         signalling server sees which anonymous IDs share a room and relays the
         connection setup between them. Peers also learn each other&rsquo;s IP
-        addresses — that is how a direct connection works. Parley protects the
+        addresses — that is how a direct connection works. Paarley protects the
         contents of your call, not the fact that it happened.
       </p>
     </section>

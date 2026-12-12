@@ -45,7 +45,8 @@ export function Hero() {
 
   useGSAP(
     () => {
-      const tl = gsap.timeline({ delay: prefersReducedMotion() ? 0 : 0.45 });
+      if (prefersReducedMotion()) return;
+      const tl = gsap.timeline({ delay: 0.45 });
       tl.add(fadeUp("[data-hero='eyebrow']", { y: 14, duration: DUR.slow }), 0)
         .add(fadeUp("[data-hero='sub']", { y: 18, duration: DUR.slow }), 0.1)
         .add(fadeUp("[data-hero='cta']", { y: 16, stagger: 0.08 }), 0.22)
@@ -149,7 +150,7 @@ export function Hero() {
           data-cam="mid"
           className="mt-6 max-w-xl text-balance text-center text-base leading-relaxed text-muted-foreground sm:text-lg"
         >
-          Parley opens an encrypted connection straight between browsers. Your
+          Paarley opens an encrypted connection straight between browsers. Your
           video, audio and messages travel peer-to-peer — never through a
           server that could store them.
         </p>

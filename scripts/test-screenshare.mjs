@@ -30,9 +30,9 @@ process.on("unhandledRejection", async (err) => {
 });
 
 
-const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
+import { browserPath as BRAVE, screenshotDir } from "./browser-env.mjs";
 const BASE = process.env.PARLEY_URL ?? "http://localhost:3100";
-const SHOTS = "/private/tmp/parley-shots";
+const SHOTS = screenshotDir;
 const room = Array.from({ length: 3 }, () =>
   Array.from({ length: 4 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""),
 ).join("-");
@@ -48,6 +48,10 @@ const launch = (share) =>
     headless: true,
     args: [
       "--no-sandbox",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--disable-gpu",
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",
       "--autoplay-policy=no-user-gesture-required",

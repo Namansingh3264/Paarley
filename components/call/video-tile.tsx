@@ -72,7 +72,7 @@ export function VideoTile({
         className,
       )}
     >
-      {showVideo ? (
+      {stream && (
         <video
           ref={videoRef}
           autoPlay
@@ -80,11 +80,13 @@ export function VideoTile({
           muted={isLocal}
           className={cn(
             "size-full object-cover",
+            !showVideo && "hidden",
             isLocal && !media.screen && "-scale-x-100",
             media.screen && "bg-void object-contain",
           )}
         />
-      ) : (
+      )}
+      {!showVideo && (
         <div className="flex size-full items-center justify-center">
           {/*
             The avatar ring scales with real microphone RMS, so it breathes

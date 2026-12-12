@@ -49,7 +49,7 @@ export function RecordingIndicator({
           {url && (
             <a
               href={url}
-              download={`parley-recording-${Date.now()}.webm`}
+              download={`paarley-recording-${Date.now()}.webm`}
               className="flex items-center gap-1.5 rounded-full bg-live/20 px-3 py-1 text-xs text-live transition-colors hover:bg-live/30"
             >
               <Download className="size-3" aria-hidden />

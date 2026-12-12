@@ -25,7 +25,7 @@ export function JoinRoomForm() {
     e.preventDefault();
     const id = extractRoomId(value);
     if (!id) {
-      setError("That doesn't look like a Parley link.");
+      setError("That doesn't look like a Paarley link.");
       return;
     }
     router.push(`/r/${id}`);

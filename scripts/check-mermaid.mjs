@@ -9,7 +9,7 @@ import puppeteer from "puppeteer-core";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
+import { browserPath as BRAVE } from "./browser-env.mjs";
 
 const files = ["README.md", ...(await readdir("docs")).filter(f => f.endsWith(".md")).map(f => join("docs", f))];
 

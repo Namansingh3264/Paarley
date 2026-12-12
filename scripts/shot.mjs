@@ -13,9 +13,9 @@ import puppeteer from "puppeteer-core";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
+import { browserPath as BRAVE, screenshotDir } from "./browser-env.mjs";
 const BASE = process.env.PARLEY_URL ?? "http://localhost:3100";
-const OUT_DIR = process.env.SHOT_DIR ?? "/private/tmp/parley-shots";
+const OUT_DIR = process.env.SHOT_DIR ?? screenshotDir;
 
 const args = process.argv.slice(2);
 const path = args[0]?.startsWith("-") || !args[0] ? "/" : args[0];

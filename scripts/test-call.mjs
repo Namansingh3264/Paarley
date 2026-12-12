@@ -34,14 +34,11 @@ process.on("unhandledRejection", async (err) => {
 });
 
 
-const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
+import { browserPath as BRAVE, screenshotDir } from "./browser-env.mjs";
 const BASE = process.env.PARLEY_URL ?? "http://localhost:3100";
-const SHOTS = "/private/tmp/parley-shots";
+const SHOTS = screenshotDir;
 
-const A = "abcd";
-const roomId = `${A}-efgh-jkmn`.replace(/[a-z]{4}/g, () =>
-  Array.from({ length: 4 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""),
-);
+let roomId;
 
 let pass = 0, fail = 0;
 function ok(c, m) {
@@ -55,8 +52,12 @@ const launch = () =>
     headless: true,
     args: [
       "--no-sandbox",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--disable-gpu",
       "--use-fake-ui-for-media-stream",
-      "--use-fake-device-for-media-stream",
+      "--use-fake-device-for-media-stream=device-count=2",
       "--autoplay-policy=no-user-gesture-required",
       "--allow-running-insecure-content",
       "--unsafely-treat-insecure-origin-as-secure=" + BASE,
@@ -64,20 +65,58 @@ const launch = () =>
     ].filter(Boolean),
   }));
 
-console.log(`\n📞 WebRTC end-to-end test — room ${roomId}\n`);
+console.log("WebRTC room creation and invitation test");
 
 const browserA = await launch();
 const browserB = await launch();
 
 async function joinAs(browser, name) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    const NativeConnection = window.RTCPeerConnection;
+    window.connections = [];
+    window.RTCPeerConnection = class extends NativeConnection {
+      constructor(...args) {
+        super(...args);
+        window.connections.push(this);
+      }
+    };
+    const NativeSocket = window.WebSocket;
+    window.WebSocket = class extends NativeSocket {
+      constructor(url, ...args) {
+        super(url, ...args);
+        if (String(url).includes("/parties/main/")) window.roomSocket = this;
+      }
+    };
+  });
   await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
-  await page.goto(`${BASE}/r/${roomId}`, { waitUntil: "domcontentloaded", timeout: 45000 });
-  await page.waitForSelector("#display-name", { timeout: 15000 });
+  await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 90000 });
+  if (!roomId) {
+    await page.setViewport({ width: 375, height: 812 });
+    await page.waitForSelector("h1");
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "landing fits mobile viewport");
+    await page.click('[data-hero="cta"] button');
+  } else {
+    await page.type("#join-code", BASE + "/r/" + roomId);
+    await page.click('[aria-label="Join room"]');
+  }
+  await page.waitForSelector("#display-name", { timeout: 60000 });
+  roomId = new URL(page.url()).pathname.split("/").pop();
+  await page.setViewport({ width: 1280, height: 800 });
+  if (name === "Ada") {
+    await page.waitForFunction(() => document.querySelector("#device-camera")?.options.length >= 2);
+    const device = await page.$eval("#device-camera", el => el.options[1].value);
+    await page.select("#device-camera", device);
+    await page.waitForFunction(id => document.querySelector("video")?.srcObject?.getVideoTracks()[0]?.getSettings().deviceId === id, {}, device);
+    ok(true, "lobby camera selector switches the captured track");
+    const first = await page.$eval("#device-camera", el => el.options[0].value);
+    await page.select("#device-camera", first);
+    await page.waitForFunction(id => document.querySelector("video")?.srcObject?.getVideoTracks()[0]?.getSettings().deviceId === id, {}, first);
+  }
   await page.click("#display-name");
   await page.type("#display-name", name);
 
@@ -138,7 +177,19 @@ async function waitForFrames(page, ms = 45000) {
       return vids.length >= 2 && vids.every((v) => v.videoWidth > 0);
     },
     { timeout: ms },
-  );
+  ).catch(async error => {
+    console.error("Media timeout", JSON.stringify(await page.evaluate(async () => ({
+      tiles: [...document.querySelectorAll("[data-tile]")].map(tile => ({
+        label: tile.textContent, width: tile.querySelector("video")?.videoWidth
+      })),
+      links: await Promise.all(window.connections.filter(pc => pc.connectionState !== "closed").map(async pc => ({
+        connection: pc.connectionState, signaling: pc.signalingState, ice: pc.iceConnectionState,
+        stats: [...(await pc.getStats()).values()].filter(r => ["candidate-pair", "inbound-rtp", "outbound-rtp"].includes(r.type))
+          .map(r => [r.type, r.state, r.kind, r.bytesReceived ?? r.bytesSent, r.framesDecoded])
+      })))
+    }))));
+    throw error;
+  });
 }
 
 await waitForFrames(a.page);
@@ -207,6 +258,21 @@ await b.page.waitForFunction(
   { timeout: 12000 },
 );
 ok(true, "muting on A is reflected on B");
+
+await a.page.click('[aria-label="Turn camera off"]');
+await b.page.waitForSelector('[aria-label$="has their camera off"]');
+await a.page.click('[aria-label="Turn camera on"]');
+await waitForFrames(b.page);
+ok(true, "camera resumes on the remote tile after toggling");
+
+
+// Interrupt only signaling, then verify a fresh roster and media negotiation.
+await a.page.evaluate(() => window.roomSocket.close(1000, "test reconnect"));
+await b.page.waitForFunction(() => document.querySelectorAll("[data-tile]").length === 1);
+await waitForTiles(b.page, 2);
+await waitForFrames(a.page);
+await waitForFrames(b.page);
+ok(true, "signaling reconnect restores both peers and decoded frames");
 
 // ---- screenshots -----------------------------------------------------------
 await a.page.screenshot({ path: `${SHOTS}/call_A.png` });

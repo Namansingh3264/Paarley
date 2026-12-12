@@ -8,14 +8,14 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: {
-    default: "Parley — peer-to-peer video calling",
-    template: "%s · Parley",
+    default: "Paarley — peer-to-peer video calling",
+    template: "%s · Paarley",
   },
   description:
     "Private, low-latency video calls that connect browser to browser. No accounts, no downloads, no server in the middle of your conversation.",
-  applicationName: "Parley",
+  applicationName: "Paarley",
   openGraph: {
-    title: "Parley — peer-to-peer video calling",
+    title: "Paarley — peer-to-peer video calling",
     description:
       "Private, low-latency video calls that connect browser to browser.",
     type: "website",

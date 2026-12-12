@@ -61,7 +61,7 @@ export function InviteDialog({ roomId, onClose }: { roomId: string; onClose: () 
 
   const share = async () => {
     try {
-      await navigator.share({ title: "Join my Parley call", url });
+      await navigator.share({ title: "Join my Paarley call", url });
     } catch {
       /* user dismissed the sheet */
     }
@@ -125,7 +125,7 @@ export function InviteDialog({ roomId, onClose }: { roomId: string; onClose: () 
           {dataUrl && (
             <a
               href={dataUrl}
-              download={`parley-${roomId}.png`}
+              download={`paarley-${roomId}.png`}
               aria-label="Download QR code"
               className={cn(
                 "flex size-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20",

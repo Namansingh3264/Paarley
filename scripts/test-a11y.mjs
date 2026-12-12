@@ -3,7 +3,7 @@
  * The critical one: with prefers-reduced-motion, content must still be VISIBLE.
  */
 import puppeteer from "puppeteer-core";
-const BRAVE="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
+import { browserPath as BRAVE } from "./browser-env.mjs";
 const BASE=process.env.PARLEY_URL ?? "http://localhost:3100";
 let pass=0,fail=0;
 function ok(c,m){ if(c){pass++;console.log(`  ✅ ${m}`);}else{fail++;console.log(`  ❌ ${m}`);} }

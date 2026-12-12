@@ -16,7 +16,7 @@ const STAGES = [
     id: "signal",
     label: "Signaling",
     title: "Two browsers are introduced",
-    body: "WebRTC has no opinion about how peers find each other. A tiny Cloudflare Worker relays JSON between them — setup text only, never a frame of video.",
+    body: "WebRTC has no opinion about how peers find each other. The signaling server relays JSON between them — setup text only, never a frame of video.",
   },
   {
     id: "sdp",

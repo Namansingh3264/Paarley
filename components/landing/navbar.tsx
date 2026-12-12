@@ -44,7 +44,7 @@ export function Navbar({ repoUrl }: { repoUrl: string }) {
           className="flex items-center gap-2 rounded-full pr-2 text-sm font-semibold tracking-tight"
         >
           <Logo className="size-6" />
-          Parley
+          Paarley
         </Link>
 
         <ul className="ml-4 hidden items-center gap-1 md:flex">

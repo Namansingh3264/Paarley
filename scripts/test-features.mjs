@@ -24,9 +24,9 @@ process.on("unhandledRejection", async (err) => {
   process.exit(1);
 });
 
-const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
+import { browserPath as BRAVE, screenshotDir } from "./browser-env.mjs";
 const BASE = process.env.PARLEY_URL ?? "http://localhost:3100";
-const SHOTS = "/private/tmp/parley-shots";
+const SHOTS = screenshotDir;
 const room = Array.from({ length: 3 }, () =>
   Array.from({ length: 4 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""),
 ).join("-");
@@ -42,6 +42,10 @@ const launch = () =>
     headless: true,
     args: [
       "--no-sandbox",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+      "--disable-background-timer-throttling",
+      "--disable-gpu",
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",
       "--autoplay-policy=no-user-gesture-required",
@@ -247,7 +251,7 @@ await clickLabel(b.page, "Close whiteboard");
 
 // ---- 6. FILE TRANSFER -------------------------------------------------------
 console.log("\n6 · P2P file transfer");
-const tmp = "/private/tmp/parley-shots/_transfer-test.bin";
+const tmp = `${SHOTS}/_transfer-test.bin`;
 // ~600 KB: large enough to span many 16 KiB chunks and exercise backpressure.
 const payload = Buffer.alloc(600 * 1024);
 for (let i = 0; i < payload.length; i++) payload[i] = i % 251;
@@ -279,13 +283,14 @@ await b.page.waitForFunction(
   () => Boolean([...document.querySelectorAll("a")].find((x) => x.textContent?.includes("Save file"))),
   { timeout: 60000 },
 );
-const savedSize = await b.page.evaluate(async () => {
+const savedFile = await b.page.evaluate(async () => {
   const link = [...document.querySelectorAll("a")].find((x) => x.textContent?.includes("Save file"));
   const res = await fetch(link.href);
   const blob = await res.blob();
-  return blob.size;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return { size: bytes.length, matches: bytes.every((value, index) => value === index % 251) };
 });
-ok(savedSize === 600 * 1024, `reassembled file is byte-exact (${savedSize} bytes)`);
+ok(savedFile.size === 600 * 1024 && savedFile.matches, `reassembled file is byte-exact (${savedFile.size} bytes)`);
 await b.page.screenshot({ path: `${SHOTS}/feat_files.png` });
 unlinkSync(tmp);
 

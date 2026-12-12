@@ -16,6 +16,7 @@ interface Inbound {
   meta: FileTransfer;
   chunks: ArrayBuffer[];
   received: number;
+  done: boolean;
   lastTick: number;
   lastBytes: number;
 }
@@ -158,6 +159,15 @@ export function useFileTransfer({
 
   // -------------------------------------------------------------- receive
 
+  // Control and bulk are ordered independently. The completion notice may
+  // arrive before the last chunk, so wait for both before exposing a download.
+  const finish = useCallback((from: PeerId, id: number, transfer: Inbound) => {
+    if (!transfer.done || transfer.received !== transfer.meta.size) return;
+    inbound.current.delete(key(from, id));
+    const blob = new Blob(transfer.chunks, { type: transfer.meta.mime });
+    patch(from, id, { state: "complete", transferred: blob.size, url: URL.createObjectURL(blob) });
+  }, [patch]);
+
   const onControl = useCallback(
     (from: PeerId, name: string, msg: DataMessage) => {
       if (msg.t === "file-offer") {
@@ -178,6 +188,7 @@ export function useFileTransfer({
           meta,
           chunks: [],
           received: 0,
+          done: false,
           lastTick: performance.now(),
           lastBytes: 0,
         });
@@ -189,16 +200,8 @@ export function useFileTransfer({
         const k = key(from, msg.id);
         const inb = inbound.current.get(k);
         if (!inb) return;
-        inbound.current.delete(k);
-
-        // Assemble once, at the end.
-        const blob = new Blob(inb.chunks, { type: inb.meta.mime });
-        const url = URL.createObjectURL(blob);
-        patch(from, msg.id, {
-          state: "complete",
-          transferred: blob.size,
-          url,
-        });
+        inb.done = true;
+        finish(from, msg.id, inb);
         return;
       }
 
@@ -207,7 +210,7 @@ export function useFileTransfer({
         patch(from, msg.id, { state: "cancelled" });
       }
     },
-    [patch],
+    [patch, finish],
   );
 
   const onBulk = useCallback(
@@ -218,8 +221,14 @@ export function useFileTransfer({
       const inb = inbound.current.get(k);
       if (!inb) return;
 
+      if (inb.received + parsed.payload.byteLength > inb.meta.size) {
+        inbound.current.delete(k);
+        patch(from, parsed.id, { state: "failed", error: "Unexpected file length" });
+        return;
+      }
       inb.chunks.push(parsed.payload);
       inb.received += parsed.payload.byteLength;
+      finish(from, parsed.id, inb);
 
       const now = performance.now();
       if (now - inb.lastTick > 200) {
@@ -229,7 +238,7 @@ export function useFileTransfer({
         patch(from, parsed.id, { transferred: inb.received, rate });
       }
     },
-    [patch],
+    [patch, finish],
   );
 
   /** Drop a finished transfer from the list and release its object URL. */
@@ -247,12 +256,12 @@ export function useFileTransfer({
 
   // Object URLs are a documented leak source — the browser holds the whole
   // Blob in memory until revoked, even after the element using it is gone.
+  const latestTransfers = useRef(transfers);
+  latestTransfers.current = transfers;
   useEffect(() => {
-    const snapshot = transfers;
     return () => {
-      for (const t of snapshot) if (t.url) URL.revokeObjectURL(t.url);
+      for (const t of latestTransfers.current) if (t.url) URL.revokeObjectURL(t.url);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const active = transfers.filter((t) => t.state === "transferring").length;

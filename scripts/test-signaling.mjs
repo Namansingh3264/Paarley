@@ -1,11 +1,15 @@
 /**
- * Protocol test for the PartyKit signaling server.
- * Drives real WebSocket clients against a running `npm run dev:party`.
+ * Protocol test for the Paarley signaling server.
+ * Drives real WebSocket clients against a running `npm run dev`.
  */
 
-const HOST = process.env.PARTYKIT_HOST ?? "127.0.0.1:1999";
+import { WebSocket as WsClient } from "ws";
+
+const endpoint = new URL(process.env.PARLEY_URL ?? "http://localhost:3100");
+endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+if (process.env.PARTYKIT_HOST) endpoint.host = process.env.PARTYKIT_HOST;
 const room = `test${Math.random().toString(36).slice(2, 8)}`;
-const url = (r) => `ws://${HOST}/parties/main/${r}`;
+const url = (r) => `${endpoint.origin}/parties/main/${r}`;
 
 let pass = 0, fail = 0;
 function ok(c, m) {
@@ -128,6 +132,41 @@ ok(!!badJson, "malformed JSON returns an error instead of crashing the room");
 a.send({ t: "nonsense" });
 const unknown = await a.waitFor((m) => m.t === "error" && m.code === "unknown-type");
 ok(!!unknown, "unknown message type is rejected");
+
+// Exercise the Node service boundaries using independent rooms and sockets.
+const isolated = filler[0];
+const isolatedId = isolated.inbox.find(t("welcome")).self;
+a.send({ t: "relay", to: isolatedId, data: { k: "candidate", candidate: {} } });
+await a.waitFor(m => m.t === "error" && m.code === "peer-gone" && a.inbox.filter(e => e.code === "peer-gone").length === 2);
+ok(!isolated.inbox.some(t("relay")), "room boundaries isolate targeted relays");
+a.send(null);
+await a.waitFor(m => m.code === "bad-message");
+ok(true, "non-object JSON rejected");
+const newcomer = client("Rejoin");
+await newcomer.open();
+newcomer.send({ t: "rename", name: "Before join" });
+await newcomer.waitFor(m => m.code === "join-required");
+newcomer.send({ t: "join", name: "Rejoin", media: { audio: true, video: true, screen: false } });
+const resync = await newcomer.waitFor(t("welcome"));
+ok(resync.peers.length === 1 && resync.peers[0].id === welcomeA.self, "rejoining gets current roster");
+newcomer.close();
+
+const foreign = new WsClient(url(room), { origin: "https://foreign.invalid" });
+await new Promise((resolve, reject) => {
+  foreign.once("error", reject);
+  foreign.once("open", () => reject(new Error("Unexpected cross-origin upgrade")));
+  foreign.once("unexpected-response", (request, response) => {
+    ok(response.statusCode === 403, "foreign browser origin refused");
+    response.resume();
+    request.destroy();
+    resolve();
+  });
+});
+const oversized = client("Oversized");
+await oversized.open();
+const closed = new Promise(resolve => oversized.ws.addEventListener("close", resolve, { once: true }));
+oversized.ws.send("x".repeat(65537));
+ok((await closed).code === 1009, "oversized messages close only their socket");
 
 for (const c of [a, overflow, ...filler]) c.close();
 console.log(`\n${fail === 0 ? "✅" : "❌"} ${pass} passed, ${fail} failed\n`);

@@ -5,7 +5,7 @@ import type { ClientMessage, ServerMessage } from "@/types";
 import { isServerMessage } from "@/types";
 
 export const PARTYKIT_HOST =
-  process.env.NEXT_PUBLIC_PARTYKIT_HOST ?? "127.0.0.1:1999";
+  process.env.NEXT_PUBLIC_PARTYKIT_HOST;
 
 /**
  * Thin typed wrapper over PartySocket.
@@ -17,7 +17,8 @@ export const PARTYKIT_HOST =
  */
 export function createSignalingSocket(roomId: string): PartySocket {
   return new PartySocket({
-    host: PARTYKIT_HOST,
+    host: PARTYKIT_HOST || window.location.host,
+    protocol: window.location.protocol === "https:" ? "wss" : "ws",
     party: "main",
     room: roomId,
     // Do not connect on construction — the caller wires listeners first so

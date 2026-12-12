@@ -7,7 +7,7 @@ export function Footer({ repoUrl }: { repoUrl: string }) {
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-5 py-10 sm:flex-row">
         <div className="flex items-center gap-2 text-sm">
           <Logo className="size-5" />
-          <span className="font-medium">Parley</span>
+          <span className="font-medium">Paarley</span>
         </div>
         <p className="text-center text-xs text-muted-foreground sm:ml-4 sm:text-left">
           Peer-to-peer video calling, built on WebRTC.

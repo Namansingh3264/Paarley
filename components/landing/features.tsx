@@ -101,7 +101,7 @@ export function Features() {
           Everything a call needs. Nothing that watches it.
         </h2>
         <p className="mt-4 text-balance leading-relaxed text-muted-foreground">
-          Parley is built on the browser&rsquo;s own real-time stack, so the
+          Paarley is built on the browser&rsquo;s own real-time stack, so the
           features below are properties of the architecture rather than things
           bolted on top.
         </p>

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: paarley
+    runtime: node
+    plan: free
+    region: singapore
+    repo: https://github.com/Namansingh3264/Paarley
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_REPO_URL
+        value: https://github.com/Namansingh3264/Paarley

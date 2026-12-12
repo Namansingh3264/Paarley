@@ -11,7 +11,7 @@ import { Privacy } from "@/components/landing/privacy";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Footer } from "@/components/landing/footer";
 
-const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/me-adityaraj8/parley";
+const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/Namansingh3264/Paarley";
 
 export default function LandingPage() {
   return (

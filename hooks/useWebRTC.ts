@@ -183,8 +183,12 @@ export function useWebRTC({
     (msg: ServerMessage) => {
       switch (msg.t) {
         case "welcome": {
+          // Other members discard our old peer connection on socket departure.
+          // Rebuild the corresponding local links when the server welcomes us back.
+          if (selfIdRef.current) {
+            for (const id of linksRef.current.keys()) dropPeer(id);
+          }
           selfIdRef.current = msg.self;
-          // Connect to everyone already in the room.
           for (const peer of msg.peers) ensureLink(peer);
           return;
         }

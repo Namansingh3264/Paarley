@@ -15,7 +15,7 @@ export function RoomFull() {
         </div>
         <h1 className="mt-5 text-xl font-semibold">This room is full</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Parley connects everyone directly to everyone else, which keeps calls
+          Paarley connects everyone directly to everyone else, which keeps calls
           private and fast but limits rooms to {ROOM_CAPACITY} people. Ask the
           host to start a second room.
         </p>

@@ -21,7 +21,8 @@ const STUN_SERVERS: RTCIceServer[] = [
 ];
 
 export function iceServers(): RTCIceServer[] {
-  const servers = [...STUN_SERVERS];
+  const stun = process.env.NEXT_PUBLIC_STUN_URL;
+  const servers: RTCIceServer[] = stun ? [{ urls: stun }] : [...STUN_SERVERS];
 
   const turnUrl = process.env.NEXT_PUBLIC_TURN_URL;
   const username = process.env.NEXT_PUBLIC_TURN_USERNAME;

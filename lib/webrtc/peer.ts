@@ -122,7 +122,9 @@ export class PeerLink {
      * addTrack/removeTrack later. We never call createOffer manually.
      */
     this.pc.onnegotiationneeded = async () => {
-      if (this.closed) return;
+      // One initial offer avoids glare while both browsers are gathering ICE.
+      // Later renegotiations continue using perfect negotiation.
+      if (this.closed || (this.polite && !this.pc.remoteDescription)) return;
       try {
         this.makingOffer = true;
         // Argument-less setLocalDescription() creates the right description
