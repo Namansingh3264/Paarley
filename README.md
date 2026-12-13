@@ -1,5 +1,7 @@
 # Paarley
 
+[Open Paarley](https://paarley.onrender.com)
+
 Paarley is a browser-based video room for up to six people. Open a room, check your camera and microphone in the lobby, and share its link. The Next.js interface uses React hooks, TypeScript, Tailwind and GSAP. A single Render Node service serves the interface and introduces peers over WebSocket. Media and both data channels use WebRTC.
 
 ![Original landing page](docs/images/landing.png)

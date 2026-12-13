@@ -43,4 +43,4 @@ One early run received 606,208 of 614,400 file bytes because the control-channel
 
 ## Deployment verification
 
-The Blueprint requests one Free web service in Singapore. Authorization to the Render CLI succeeded. The project's health endpoint is `/health`, and its signaling path is `/parties/main/<roomId>`. An assigned public hostname, deployed commit, runtime logs and live browser results must be verified after provisioning. Physical-device and cold-start tests are tracked separately from local release verification.
+Render assigned [paarley.onrender.com](https://paarley.onrender.com) to service `srv-dcf403k0916s739ql540`. It uses a single Free Node instance in Singapore, builds the destination repository on main, and serves health checks at `/health`. Browser signaling uses `wss://paarley.onrender.com/parties/main/<roomId>`. The workspace showed Hobby with no payment method at provisioning.

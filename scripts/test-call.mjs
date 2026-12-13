@@ -59,8 +59,6 @@ const launch = () =>
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream=device-count=2",
       "--autoplay-policy=no-user-gesture-required",
-      "--allow-running-insecure-content",
-      "--unsafely-treat-insecure-origin-as-secure=" + BASE,
       "--disable-features=WebRtcHideLocalIpsWithMdns",
     ].filter(Boolean),
   }));
@@ -168,6 +166,11 @@ async function waitForTiles(page, n, ms = 45000) {
 await waitForTiles(a.page, 2);
 await waitForTiles(b.page, 2);
 ok(true, "both peers see 2 tiles (local + remote)");
+if (new URL(BASE).protocol === "https:") {
+  for (const { page } of [a, b]) {
+    ok(await page.evaluate(() => window.isSecureContext && new URL(window.roomSocket.url).origin === "wss://" + location.host), "secure context with same-origin WSS signaling");
+  }
+}
 
 // Frames must actually decode — this is the real proof of media flow.
 async function waitForFrames(page, ms = 45000) {
