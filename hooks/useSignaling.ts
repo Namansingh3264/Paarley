@@ -71,17 +71,23 @@ export function useSignaling({
       });
     };
 
+    let roomFull = false;
     const handleMessage = (event: MessageEvent<unknown>) => {
       const msg = parseServerMessage(event.data);
       if (!msg) return;
       if (msg.t === "welcome") setSelfId(msg.self);
       onMessageRef.current(msg);
+      if (msg.t === "room-full") {
+        roomFull = true;
+        socket.close(4001, "room-full");
+        setStatus("closed");
+      }
     };
 
     const handleClose = (event: CloseEvent) => {
       // 4001 is our own "room full" code — a deliberate rejection, so we must
       // not present it as a transient network problem.
-      setStatus(event.code === 4001 ? "closed" : "reconnecting");
+      setStatus(roomFull || event.code === 4001 ? "closed" : "reconnecting");
     };
 
     const handleError = () => setStatus("error");

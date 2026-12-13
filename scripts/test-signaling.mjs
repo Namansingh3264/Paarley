@@ -168,9 +168,31 @@ await new Promise((resolve, reject) => {
 });
 const oversized = client("Oversized");
 await oversized.open();
-const closed = new Promise(resolve => oversized.ws.addEventListener("close", resolve, { once: true }));
-oversized.ws.send("x".repeat(65537));
-ok((await closed).code === 1009, "oversized messages close only their socket");
+oversized.send({ t: "join", name: "Boundary", media: { audio: true, video: true, screen: false } });
+const boundary = await oversized.waitFor(t("welcome"));
+function paddedRename(name, size) {
+  const json = JSON.stringify({ t: "rename", name });
+  return json.padEnd(size, " ");
+}
+oversized.ws.send(paddedRename("At limit", 65536));
+await a.waitFor(m => m.t === "rename" && m.id === boundary.self && m.name === "At limit");
+ok(true, "64 KiB message reaches its peer");
+const closed = new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error("Oversized socket remained open")), 35000);
+  oversized.ws.addEventListener("close", event => { clearTimeout(timer); resolve(event); }, { once: true });
+});
+oversized.ws.send(paddedRename("Over limit", 65537));
+const close = await closed;
+// Render's public proxy may discard the origin's close frame. Direct tests
+// require 1009. Both paths independently check server-side roster removal,
+// refusal of the oversized update, and continued use of another connection.
+const renderEdge = endpoint.protocol === "wss:" && endpoint.hostname.endsWith(".onrender.com");
+ok(close.code === 1009 || (renderEdge && close.code === 1006), `size-limit close observed (${close.code})`);
+await a.waitFor(m => m.t === "peer-leave" && m.id === boundary.self);
+ok(!a.inbox.some(m => m.t === "rename" && m.name === "Over limit"), "oversized update was never relayed");
+a.send({ t: "join", name: "Survivor", media: { audio: true, video: true, screen: false } });
+await a.waitFor(m => m.t === "welcome" && a.inbox.filter(t("welcome")).length === 2);
+ok(true, "original observer remains connected after oversized socket closes");
 
 for (const c of [a, overflow, ...filler]) c.close();
 console.log(`\n${fail === 0 ? "✅" : "❌"} ${pass} passed, ${fail} failed\n`);

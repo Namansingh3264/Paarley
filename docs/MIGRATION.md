@@ -48,3 +48,5 @@ Render assigned [paarley.onrender.com](https://paarley.onrender.com) to service 
 The first public browser run passed the two-way call, three-way mesh, screen sharing, advanced features and accessibility suites. Browsers verified same-origin WSS, decoded remote frames, exchanged 614,400 matching file bytes and generated a 320,555-byte local recording. All 19 referenced static assets returned HTTP 200.
 
 Live protocol testing measured about ten seconds between an unannounced WebSocket close and its roster update behind the TLS proxy. Intentional departures now send an explicit leave message. Socket closure still removes peers if a browser disconnects without sending that message. The tests check both paths and verify non-silent received audio in both browsers.
+
+The public proxy reported 1006 on server-initiated WebSocket closes, including ordinary exits. The client therefore acts on the explicit room-full response. Boundary tests require 1009 directly at the Node origin and verify the public behavior independently: a 64 KiB update arrives, a 64 KiB plus one byte update is rejected, the sender leaves the roster, and the observer remains connected.
