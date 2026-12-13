@@ -91,6 +91,14 @@ export function useSignaling({
     socket.addEventListener("close", handleClose);
     socket.addEventListener("error", handleError);
 
+    const leave = () => {
+      sendSignal(socket, { t: "leave" });
+      socket.close();
+    };
+    const onPageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) leave();
+    };
+    window.addEventListener("pagehide", onPageHide);
     socket.reconnect();
 
     return () => {
@@ -98,7 +106,8 @@ export function useSignaling({
       socket.removeEventListener("message", handleMessage);
       socket.removeEventListener("close", handleClose);
       socket.removeEventListener("error", handleError);
-      socket.close();
+      window.removeEventListener("pagehide", onPageHide);
+      leave();
       socketRef.current = null;
       setStatus("closed");
       setSelfId(null);

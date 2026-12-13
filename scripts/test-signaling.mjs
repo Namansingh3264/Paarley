@@ -103,9 +103,9 @@ ok(renameEvt.name === "Grace H", "rename broadcasts");
 
 // ---- 4. leave --------------------------------------------------------------
 console.log("\ndeparture");
-b.close();
+b.send({ t: "leave" });
 const leaveEvt = await a.waitFor(t("peer-leave"));
-ok(leaveEvt.id === welcomeB.self, "peer-leave fires on socket close");
+ok(leaveEvt.id === welcomeB.self, "explicit leave updates the roster promptly");
 
 // ---- 5. capacity -----------------------------------------------------------
 console.log("\nroom capacity");
@@ -150,6 +150,10 @@ newcomer.send({ t: "join", name: "Rejoin", media: { audio: true, video: true, sc
 const resync = await newcomer.waitFor(t("welcome"));
 ok(resync.peers.length === 1 && resync.peers[0].id === welcomeA.self, "rejoining gets current roster");
 newcomer.close();
+// A TLS proxy can acknowledge a close before propagating it upstream.
+// Keep checking abrupt transport cleanup separately from explicit leave.
+const departed = await a.waitFor(m => m.t === "peer-leave" && m.id === resync.self, endpoint.protocol === "wss:" ? 15000 : 4000);
+ok(departed.id === resync.self, "transport close also removes the correct peer");
 
 const foreign = new WsClient(url(room), { origin: "https://foreign.invalid" });
 await new Promise((resolve, reject) => {

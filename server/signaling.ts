@@ -69,15 +69,23 @@ export function signaling() {
         }
       };
       socket.on("pong", () => waitingForPong.delete(socket));
-      socket.on("error", () => socket.terminate());
-      socket.on("close", () => {
-        clearTimeout(joinTimeout);
-        waitingForPong.delete(socket);
+      socket.on("error", () => {
+        // ws starts the closing handshake for protocol and size errors.
+        // Let its close frame flush before releasing the TCP connection.
+        if (socket.readyState === WebSocket.OPEN) socket.terminate();
+      });
+      const leaveRoom = () => {
         const room = rooms.get(roomId);
         if (!room || room.get(id)?.socket !== socket) return;
         room.delete(id);
         broadcast({ t: "peer-leave", id });
         if (!room.size) rooms.delete(roomId);
+        joined = false;
+      };
+      socket.on("close", () => {
+        clearTimeout(joinTimeout);
+        waitingForPong.delete(socket);
+        leaveRoom();
       });
       socket.on("message", (raw, binary) => {
         if (socket.readyState !== WebSocket.OPEN) return;
@@ -112,6 +120,9 @@ export function signaling() {
         }
         if (!joined || !peer) return error("join-required", "Join the room first.");
         switch (msg.t) {
+          case "leave":
+            leaveRoom();
+            return socket.close(1000, "left room");
           case "relay": {
             if (typeof msg.to !== "string" || !payload(msg.data)) return error("bad-message", "Invalid relay.");
             const target = room?.get(msg.to);

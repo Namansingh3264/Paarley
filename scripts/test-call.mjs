@@ -208,6 +208,18 @@ ok(tilesB.every((t) => t.videoWidth > 0), "B is decoding video frames on every t
 ok(tilesA.some((t) => t.tracks.includes("video:live")), "A has a live remote video track");
 ok(tilesB.some((t) => t.tracks.includes("audio:live")), "B has a live remote audio track");
 
+for (const { page } of [a, b]) {
+  await page.waitForFunction(async () => {
+    for (const pc of window.connections) {
+      if (pc.connectionState !== "connected") continue;
+      const reports = [...(await pc.getStats()).values()];
+      if (reports.some(r => r.type === "inbound-rtp" && r.kind === "audio" && r.packetsReceived > 0 && r.totalAudioEnergy > 0)) return true;
+    }
+    return false;
+  }, { timeout: 15000 });
+  ok(true, "inbound audio RTP contains non-silent samples");
+}
+
 // ---- connection state ------------------------------------------------------
 const connectedA = await a.page.evaluate(
   () => !document.querySelector('[aria-label^="Connecting to"]'),

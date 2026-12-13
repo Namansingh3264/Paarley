@@ -65,6 +65,7 @@ export interface IceCandidate {
 
 /** Browser → server. */
 export type ClientMessage =
+  | { t: "leave" }
   | { t: "join"; name: string; media: MediaFlags }
   | { t: "relay"; to: PeerId; data: SignalPayload }
   | { t: "media"; media: MediaFlags }

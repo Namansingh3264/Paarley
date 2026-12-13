@@ -44,3 +44,7 @@ One early run received 606,208 of 614,400 file bytes because the control-channel
 ## Deployment verification
 
 Render assigned [paarley.onrender.com](https://paarley.onrender.com) to service `srv-dcf403k0916s739ql540`. It uses a single Free Node instance in Singapore, builds the destination repository on main, and serves health checks at `/health`. Browser signaling uses `wss://paarley.onrender.com/parties/main/<roomId>`. The workspace showed Hobby with no payment method at provisioning.
+
+The first public browser run passed the two-way call, three-way mesh, screen sharing, advanced features and accessibility suites. Browsers verified same-origin WSS, decoded remote frames, exchanged 614,400 matching file bytes and generated a 320,555-byte local recording. All 19 referenced static assets returned HTTP 200.
+
+Live protocol testing measured about ten seconds between an unannounced WebSocket close and its roster update behind the TLS proxy. Intentional departures now send an explicit leave message. Socket closure still removes peers if a browser disconnects without sending that message. The tests check both paths and verify non-silent received audio in both browsers.
