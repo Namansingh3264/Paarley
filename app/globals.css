@@ -265,6 +265,13 @@
     color: transparent;
   }
 
+  /* SplitText paints the gradient on each animated word. Painting it again
+     on the wrapping phrase can leave glyph fragments between lines. */
+  [data-hero-camera] h1 > .text-gradient:has(.text-gradient),
+  [data-hero-camera] h1 > .text-gradient-violet:has(.text-gradient-violet) {
+    background-image: none;
+  }
+
   /* Blueprint grid used behind the hero and the tech diagram. */
   .grid-lines {
     background-image:
